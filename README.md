@@ -1,66 +1,51 @@
-# Argus: Keeping Linux Origins Responsive Under Connection Pressure
+# Argus: Linux Origin Protection Under Connection Floods
 
-*Standalone Linux origin-protection benchmark and redacted evidence archive by [Prometheus Dynamics](https://prometheusdynamics.ca/argus)*
+*Standalone Linux software benchmark by [Prometheus Dynamics](https://prometheusdynamics.ca/argus) · [Redaction Manifest](REDACTION_MANIFEST.json)*
 
-**Argus protects Linux origins against excessive connection pressure. In the published external tests it blocked the offending source, released occupied connections, and preserved tested inbound management access while complementing upstream CDN protection and application-layer rate controls.**
+**Across 71 external flood trials, a 4 USD/month Linux/NGINX VM running Argus kept 90.8% to 97.5% of visitor HTTPS requests under 500 ms with 0 SSH failures - outperforming unmitigated 18 and 48 USD/month VMs.**
 
-Across **71 external flood trials**, a **`4 USD/month`** Linux/NGINX test server running Argus kept **`90.8%` to `97.5%`** of legitimate dynamic visitor HTTPS requests under `500 ms` with **`0` SSH failures** during `350`-to-`800`-connection floods that degraded unmitigated `4`, `18`, and `48 USD/month` servers (`22.5%` to `85.0%`), completing connection release in **`193.61 ms` `*(median)*`** (`203.25 ms` `*(mean)*`, range `63.27-312.64 ms`).
+## At a Glance
 
-*Scope & disclosure note:* Monthly dollar figures compare **cloud VM infrastructure costs only** (excluding Argus software licensing or operations). Tests used a fixed, privately retained detection configuration; internal paths, service names, kernel object identifiers, polling/cap settings, and host/network identifiers are withheld in this **v4 redacted release** ([`REDACTION_MANIFEST.json`](REDACTION_MANIFEST.json)), while all 71 external probe timelines, socket counts, timing distributions, and unsuccessful boundary regimes remain inspectable via `python verify_all_figures.py`.
+- **What Argus does:** Blocks offending flood sources at the origin, releases occupied sockets in **`193.61 ms` `*(median)*`** (`203.25 ms` `*(mean)*`), and preserves inbound SSH.
+- **Infrastructure efficiency:** Kept a **`4 USD/month`** (`1 vCPU, 512 MB`) server at **`90.8%-97.5%`** availability under `350-800`-connection floods that degraded unmitigated `4`, `18`, and `48 USD/month` VMs to `22.5%-85.0%`.
+- **Disclosed limitation:** Sub-threshold floods (`150` connections + `24` heavy HTTPS workers, below the tested trigger) did not fire (`50.0%` availability) and require Layer-7 `limit_req` rate limiting.
+- **Cost & redaction boundary:** Dollar figures compare **cloud VM infrastructure only** (excluding Argus licensing); internal kernel/config paths are redacted in this v4 release while all `71` external probe logs verify offline.
 
 ![Argus Server Availability Across Instance Sizes and Intervention Timing](assets/fig1_argus_instance_comparison.png)
+*Visitor HTTPS availability (`< 500 ms`) on a 4 USD/mo VM with Argus versus unmitigated 4, 18, and 48 USD/mo VMs, plus monotonic intervention timing.*
 
 ---
 
-## 1. Three-Tier Instance Comparison (`4 USD/mo` With Argus vs. `4`, `18` & `48 USD/mo` Without Argus)
+## Executive Summary (`4 USD/mo` With Argus vs. `4`, `18` & `48 USD/mo` Without Argus)
 
-| Offered Connection Pressure | 4 USD/mo (1 vCPU, 512 MB)<br>Reference · Tuning only `(↑)` | 18 USD/mo (2 vCPU, 2 GB)<br>Reference · Tuning only `(↑)` | 48 USD/mo (4 vCPU, 8 GB)<br>Reference · Tuning only `(↑)` | **4 USD/mo (1 vCPU, 512 MB)**<br>**With Argus** `(↑)` | Monthly VM Infrastructure Delta `(↓)`<br>*(Excludes Argus licensing)* |
+| Connection Flood Scenario | `4 USD/mo` (`Ref · Tuned`) `(↑)` | `18 USD/mo` (`Ref · Tuned`) `(↑)` | `48 USD/mo` (`Ref · Tuned`) `(↑)` | **`4 USD/mo` + Argus** `(↑)` | VM Infra Delta `(↓)` *(excl. license)* |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **350 connections + 12 HTTPS workers** *(3 rotated runs, 120 probes)* | `85.0% · 77.5%` (102/120 · 93/120) | `76.7% · 80.8%` (92/120 · 97/120) | `81.7% · 82.5%` (98/120 · 99/120) | **90.8% (109 / 120)** | **-14 to -44 USD/mo (-78% to -92%)** |
-| **800 connections + 12 HTTPS workers** *(3 rotated runs, 120 probes)* | `71.7% · 91.7%` (86/120 · 110/120) | `65.0% · 70.8%` (78/120 · 85/120) | `76.7% · 82.5%` (92/120 · 99/120) | **92.5% (111 / 120)** | **-14 to -44 USD/mo (-78% to -92%)** |
-| **1,200 attempted; generator limited** *(40 probes, 911-958 conns + 16 workers)* | `52.5% · 65.0%` (21/40 · 26/40) | `70.0% · 60.0%` (28/40 · 24/40) | `57.5% · 65.0%` (23/40 · 26/40) | **92.5% (37 / 40)** | **-14 to -44 USD/mo (-78% to -92%)** |
+| **`350` conns + `12` workers** (`120` probes) | `85.0% · 77.5%` | `76.7% · 80.8%` | `81.7% · 82.5%` | **`90.8%` (`109/120`)** | **`-14` to `-44 USD/mo` (`-78%` to `-92%`)** |
+| **`800` conns + `12` workers** (`120` probes) | `71.7% · 91.7%` | `65.0% · 70.8%` | `76.7% · 82.5%` | **`92.5%` (`111/120`)** | **`-14` to `-44 USD/mo` (`-78%` to `-92%`)** |
+| **`911-958` conns + `16` workers** (`40` probes) | `52.5% · 65.0%` | `70.0% · 60.0%` | `57.5% · 65.0%` | **`92.5%` (`37/40`)** | **`-14` to `-44 USD/mo` (`-78%` to `-92%`)** |
+| **`800` conns + `32` heavy workers** (`40` probes) | `25.0% · 50.0%` *(SSH fail)* | `30.0% · 35.0%` | `32.5% · 22.5%` *(SSH fail)* | **`97.5%` (`39/40`, `p50 289.6 ms`)** | Matches `48 USD/mo + Argus` (`97.5%`) |
+| **`150` conns + `24` workers** *(sub-threshold)* | `40.0% · 55.0%` | `47.5% · 52.5%` | **`57.5%`** *(Tuned, `0` trig)* | `50.0%` (`0` interventions) | Boundary: pair with NGINX `limit_req` |
 
----
-
-## 2. Deep Stress & Sub-Threshold Boundary Comparison (`4 USD/mo` vs. `48 USD/mo`)
-
-| Test Scenario & Worker Intensity | 4 USD/mo Without Argus (`Ref · Tuned`) `(↑)` | **4 USD/mo With Argus** `(↑)` | 48 USD/mo Without Argus (`Ref · Tuned`) `(↑)` | **48 USD/mo With Argus** `(↑)` | Measured Outcome & Boundary Finding |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **350 connections + 12 HTTPS workers** *(Above tested intervention setting)* | `85.0% · 77.5%` *(3-run)* | **90.8% (109 / 120)** | `81.7% · 82.5%` *(3-run)* | **100.0% (40 / 40)** | **4 USD/mo + Argus beats unmitigated 48 USD/mo** |
-| **800 connections + 12 HTTPS workers** *(Above tested intervention setting)* | `71.7% · 91.7%` *(3-run)* | **92.5% (111 / 120)** | `76.7% · 82.5%` *(3-run)* | **95.0% (38 / 40)** | **4 USD/mo + Argus beats unmitigated 48 USD/mo** |
-| **800 connections + 32 heavy HTTPS workers** *(High-intensity flood)* | `25.0% · 50.0%` *(Ref SSH failed)* | **97.5% (39 / 40, p50 289.6 ms)** | `32.5% · 22.5%` *(Tuned SSH failed)* | **97.5% (39 / 40, p50 285.9 ms)** | **Matches 48 USD/mo + Argus at 97.5%** |
-| **150 connections + 24 workers** *(Below tested intervention setting)* | `40.0% · 55.0%` *(0 interventions)* | `50.0% (20 / 40, 0 interventions)` | **57.5% (23 / 40 Tuned, 0 interventions)** | `37.5% (15 / 40, 0 interventions)` | **True limitation: requires Layer-7 `limit_req`** |
-
----
-
-## 3. Monotonic Intervention Timing Stages (`10` Independent Repetitions, `CLOCK_MONOTONIC`)
-
-Internal checkpoints are reported as `Checkpoint A` and `Checkpoint B` (mapping retained privately; Repetition 2 had no post-cutoff packet arrival before load-generator halt and remains explicitly `null`):
-
-| Measured Stage (`CLOCK_MONOTONIC`) | Observed / Missing | Min (ms) `(↓)` | Median (ms) `*(median)*` `(↓)` | Mean (ms) `*(mean)*` `(↓)` | Max (ms) `(↓)` | Range (ms) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Intervention trigger -> Checkpoint A (`t1 -> t2`)** | `10 / 0` | `8.19` | `136.08` | `130.32` | `193.13` | `8.19 - 193.13` |
-| **Intervention trigger -> Checkpoint B (`t1 -> t3`)** | `10 / 0` | `37.13` | `164.89` | `162.61` | `256.58` | `37.13 - 256.58` |
-| **Intervention trigger -> Connection-release completion (`t1 -> t4`)** | **10 / 0** | **63.27** | **193.61** | **203.25** | **312.64** | **63.27 - 312.64** |
-| **Intervention trigger -> First observed packet block (`t1 -> t5`)** | `9 / 1` *(`Rep 02 null`)* | `161.49` | `191.48` | `231.24` | `353.02` | `161.49 - 353.02` |
-| **Intervention trigger -> Both release & packet block (`max(t4,t5) - t1`)** | `9 / 1` *(`Rep 02 null`)* | `161.49` | `194.54` | `236.43` | `353.02` | `161.49 - 353.02` |
-
----
-
-## 4. Shared-IP Behavior, Traffic-Handling Checks, Rollback & Cold Reboot
-
-- **Shared-IP behavior & trusted-source exemptions (`data/argus-shared-ip-verification-2026-11-07.json`):** Simulated shared-IP concurrency at `50`, `120`, and `175` concurrent connections without exemption produced `0` incorrect interventions (`100%` `HTTP 200`), and `260` concurrent connections with a trusted-source exemption produced `0` interventions. In an intentional `240`-connection shared-IP breach test without exemption, web access from that IP was temporarily blocked (including legitimate users behind it), another visitor IP received `5/5` `HTTP 200` responses, inbound SSH on ports `22` and `2222` succeeded, and HTTPS recovered **`9.02 seconds`** after socket closure.
-- **Traffic-handling, recovery & cold reboot (`data/packet_handling_verification.json`, `data/rollback_verification.json`, `data/post_reboot_verification.json`):** All `13` deterministic traffic-handling checks passed, including allowed visitor traffic, blocked web traffic, preserved inbound SSH, and rejection of source-port spoofing (outbound connections initiated to a blocked peer can remain unavailable during the block). Trusted-source exemptions, recovery after forced process termination, automatic expiry, scoped rollback preserving all unrelated routes/rules, and unattended cold-reboot external SSH access all passed.
-
----
-
-## Verify the Evidence
-
-Run the standalone standard-library verifier (`0` external dependencies):
-
-```bash
-python verify_all_figures.py
-```
-
-- **Website redacted archive (`argus-evidence-2026-11-07-v4-redacted.zip`) SHA-256:** `12c6dc185572ba259eccc7fb83cc7171c167d72914833830a14b3dcb3ecda83a`
+- **Zero-dependency standard-library verifier:** `python verify_all_figures.py`
 - **Commercial evaluation inquiries:** [william@prometheusdynamics.ca](mailto:william@prometheusdynamics.ca) | [prometheusdynamics.ca/argus](https://prometheusdynamics.ca/argus)
+
+---
+
+## Monotonic Intervention Timings, Shared-IP Behavior & Cold-Reboot Checks
+
+<details>
+<summary><strong>Expand 10-Repetition CLOCK_MONOTONIC Breakdown, Shared-IP Tests & Rollback Audit - Click to expand</strong></summary>
+
+### Monotonic Intervention Timing (`10` Repetitions, `CLOCK_MONOTONIC`)
+| Stage | Observed / Missing | Min `(↓)` | Median `*(median)*` `(↓)` | Mean `*(mean)*` `(↓)` | Max `(↓)` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Trigger -> Checkpoint A (`t1 -> t2`)** | `10 / 0` | `8.19 ms` | `136.08 ms` | `130.32 ms` | `193.13 ms` |
+| **Trigger -> Checkpoint B (`t1 -> t3`)** | `10 / 0` | `37.13 ms` | `164.89 ms` | `162.61 ms` | `256.58 ms` |
+| **Trigger -> Socket-release completion (`t1 -> t4`)** | **`10 / 0`** | **`63.27 ms`** | **`193.61 ms`** | **`203.25 ms`** | **`312.64 ms`** |
+| **Trigger -> First observed packet block (`t1 -> t5`)** | `9 / 1` *(`Rep 02 null`)* | `161.49 ms` | `191.48 ms` | `231.24 ms` | `353.02 ms` |
+| **Trigger -> Full release & block (`max(t4,t5) - t1`)** | `9 / 1` *(`Rep 02 null`)* | `161.49 ms` | `194.54 ms` | `236.43 ms` | `353.02 ms` |
+
+- **Shared-IP & exemption checks (`data/argus-shared-ip-verification-2026-11-07.json`):** `0` false interventions at `50`, `120`, and `175` concurrent shared-IP connections (`260` with trusted exemption); in a `240`-connection unexempted breach, unrelated visitor IPs received `5/5` `HTTP 200`, SSH (`22`/`2222`) stayed up, and HTTPS recovered `9.02 s` after socket closure.
+- **Packet, rollback & cold reboot:** `13/13` deterministic packet checks passed (`data/packet_handling_verification.json`, `data/rollback_verification.json`, `data/post_reboot_verification.json`). Website archive `argus-evidence-2026-11-07-v4-redacted.zip` SHA-256: `12c6dc185572ba259eccc7fb83cc7171c167d72914833830a14b3dcb3ecda83a`.
+
+</details>
