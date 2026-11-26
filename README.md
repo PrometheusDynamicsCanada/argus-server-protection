@@ -1,21 +1,23 @@
-# Argus: Linux Origin Protection Under Connection Floods
+# Argus: Keeping Small Linux Web Servers Responsive Under Connection Floods
 
-*Standalone Linux software benchmark by [Prometheus Dynamics](https://prometheusdynamics.ca/argus) · [Redaction Manifest](REDACTION_MANIFEST.json)*
+*Standalone Linux Infrastructure Study by [Prometheus Dynamics](https://prometheusdynamics.ca/argus/) · [Redaction Manifest](REDACTION_MANIFEST.json)*
 
-## Introduction
+Connection-flood traffic can exhaust socket tables and lock administrators out of SSH on small Linux servers, forcing teams to over-provision larger virtual machines. We tested whether lightweight Argus host software could keep a 4 USD/month Linux VM (1 vCPU, 512 MB RAM) responsive under external floods that overwhelm unmitigated 18 and 48 USD/month servers.
 
-- **The question:** Can lightweight host software keep a small `4 USD/month` Linux web server responsive and SSH-accessible during connection floods that overwhelm much larger unmitigated servers?
-- **The test:** Across `71` external flood trials (`350` to `958` concurrent flood connections + `12-32` HTTPS workers), we measured visitor HTTPS response rates (`< 500 ms`) and SSH availability on a `4 USD/month` (`1 vCPU, 512 MB`) Ubuntu/NGINX VM running Argus against unmitigated `4`, `18`, and `48 USD/month` VMs (both stock and sysctl/NGINX-tuned).
-- **The finding:** The `4 USD/month` VM with Argus kept **`90.8%` to `97.5%`** of visitor HTTPS requests under `500 ms` with **`0` SSH failures**, outperforming unmitigated `18` and `48 USD/month` VMs (`22.5%-85.0%`) and completing socket release in **`193.61 ms` `*(median)*`** (`203.25 ms` `*(mean)*`).
-- **The significance:** Protects origin availability and administrative SSH access without over-provisioning VM size, complementing upstream CDNs and Layer-7 rate limits.
-- **The boundary:** Below the configured connection trigger (`150` connections + `24` heavy workers), Argus did not intervene (`50.0%` availability) and requires NGINX Layer-7 `limit_req`; monthly dollar figures compare **cloud VM infrastructure only** (excluding Argus licensing), and internal kernel/config paths are redacted (`v4`).
-- **The evidence:** Instance comparison chart and summary table below, with `CLOCK_MONOTONIC` timing stages and zero-dependency offline verification underneath.
+Across 71 external flood trials (350 to 958 concurrent flood connections plus 12 to 32 HTTPS workers), the 4 USD/month VM running Argus served 90.8% to 97.5% of visitor HTTPS requests under 500 ms with zero SSH failures and median socket release of 193.61 ms, outperforming both stock and sysctl/NGINX-tuned unmitigated 18 and 48 USD/month VMs (22.5% to 85.0% availability).
+
+Below the configured connection trigger (150 connections + 24 heavy workers), Argus did not intervene (50.0% availability) and should be paired with standard NGINX Layer-7 rate limits (`limit_req`); dollar figures compare cloud VM infrastructure only (excluding Argus licensing), and internal kernel/config paths are redacted.
+
+This repository contains the trial timelines, redacted evidence archive, and zero-dependency offline verification script for all 71 external flood trials.
 
 ![Argus Server Availability Across Instance Sizes and Intervention Timing](assets/fig1_argus_instance_comparison.png)
-*Opening summary: Visitor HTTPS availability (`< 500 ms`) across 4, 18, and 48 USD/mo VMs under flood load, plus monotonic socket-release timing.*
+*Summary figure: Visitor HTTPS availability (< 500 ms) across 4, 18, and 48 USD/month VMs under flood load, plus monotonic socket-release timing.*
+
+**[Read the detailed results](#detailed-results) · [Verify the data](#verify-the-data) · [Request an evaluation](https://prometheusdynamics.ca/connect/) · [Product overview](https://prometheusdynamics.ca/argus/)**
 
 ---
 
+<a id="detailed-results"></a>
 ## Executive Summary (`4 USD/mo` With Argus vs. `4`, `18` & `48 USD/mo` Without Argus)
 
 | Connection Flood Scenario | `4 USD/mo` (`Ref · Tuned`) `(↑)` | `18 USD/mo` (`Ref · Tuned`) `(↑)` | `48 USD/mo` (`Ref · Tuned`) `(↑)` | **`4 USD/mo` + Argus** `(↑)` | VM Infra Delta `(↓)` *(excl. license)* |
@@ -28,6 +30,7 @@
 
 ---
 
+<a id="verify-the-data"></a>
 ## Inspect the Evidence & Reproduce Supported Checks Offline
 
 - **Command:** `python verify_all_figures.py`
@@ -41,7 +44,7 @@
 <details>
 <summary><strong>Expand 10-Repetition CLOCK_MONOTONIC Breakdown, Shared-IP Tests & Rollback Audit - Click to expand</strong></summary>
 
-| Stage (`CLOCK_MONOTONIC`, `10` Repetitions) | Observed / Missing | Min `(↓)` | Median `*(median)*` `(↓)` | Mean `*(mean)*` `(↓)` | Max `(↓)` |
+| Stage (`CLOCK_MONOTONIC`, `10` Repetitions) | Observed / Missing | Min `(↓)` | Median *(median)* `(↓)` | Mean *(mean)* `(↓)` | Max `(↓)` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Trigger -> Checkpoint A (`t1 -> t2`)** | `10 / 0` | `8.19 ms` | `136.08 ms` | `130.32 ms` | `193.13 ms` |
 | **Trigger -> Checkpoint B (`t1 -> t3`)** | `10 / 0` | `37.13 ms` | `164.89 ms` | `162.61 ms` | `256.58 ms` |
